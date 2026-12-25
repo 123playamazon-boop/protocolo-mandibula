@@ -390,26 +390,39 @@ section{padding:40px 0}.soft{background:var(--wash)}
 (function(){
   var ua = navigator.userAgent || "";
   var inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|GSA\//i.test(ua);
+  var isAndroid = /Android/i.test(ua);
+  var CO = 'https://pay.cakto.com.br/eopvgpb_1547506';
+  function toIntent(url){ return 'intent://' + url.replace(/^https?:\/\//,'') + '#Intent;scheme=https;package=com.android.chrome;end'; }
+  function go(url){
+    if (inApp && isAndroid){ try{ window.location.href = toIntent(url); return; }catch(e){} }
+    window.location.href = url;
+  }
   if (inApp) {
     var b = document.getElementById('wvBanner');
     if (b) b.style.display = 'flex';
     var open = document.getElementById('wvOpen');
     if (open) {
-      if (/Android/i.test(ua)) {
-        var u = location.href.replace(/^https?:\/\//, '');
-        open.setAttribute('href', 'intent://' + u + '#Intent;scheme=https;package=com.android.chrome;end');
+      if (isAndroid) {
+        open.setAttribute('href', toIntent(location.href));
       } else {
-        open.textContent = 'toque em ⋮ → Abrir';
+        open.textContent = 'toque em ⋮ → Abrir no navegador';
         open.setAttribute('href', 'javascript:void(0)');
       }
     }
   }
   try {
+    // CTAs de checkout: no app (Android) abre no Chrome, fora da webview que trava
+    document.querySelectorAll('a[href*="cakto.com.br"]').forEach(function(a){
+      a.addEventListener('click', function(e){
+        if (inApp && isAndroid){ e.preventDefault(); go(a.getAttribute('href')); }
+      });
+    });
+    // imagens clicáveis -> checkout (mesmo escape)
     var imgs = document.querySelectorAll('.hero img, .dcard img, .mcard img, .bacard img, img[src*="kit"], img[src*="tablet"]');
     imgs.forEach(function(el){
       var card = el.closest('.mcard, .dcard, .bacard') || el;
       card.classList.add('clickable');
-      card.addEventListener('click', function(){ location.hash = '#oferta'; });
+      card.addEventListener('click', function(){ go(CO); });
     });
   } catch(e){}
 })();
